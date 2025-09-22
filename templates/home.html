@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Student Portal</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f7f9fc;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        #error-message {
+            color: red;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: white;
+            margin-top: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        input {
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 100px;
+        }
+
+        button {
+            padding: 8px 12px;
+            margin-right: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button[type="submit"] {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        button[onclick^="deleteStudent"] {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .add-button {
+            background-color: #2196F3;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        #modal {
+            display: none;
+            background: #fff;
+            padding: 20px;
+            max-width: 400px;
+            margin: 30px auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        #modal input {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        #modal button {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .close-button {
+            background-color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Welcome!</h2>
+<div id="error-message"></div>
+
+<table>
+    <tr><th>Name</th><th>Subject</th><th>Marks</th><th>Actions</th></tr>
+    {% for id, name, subject, marks in students %}
+    <tr>
+        <td>{{ name }}</td>
+        <td>{{ subject }}</td>
+        <td>
+            <form onsubmit="return updateStudent(event, {{ id }})">
+                <input name="marks" type="number" value="{{ marks }}" min="0" max="100" required />
+        </td>
+        <td>
+                <button type="submit">Update</button>
+                <button type="button" onclick="deleteStudent({{ id }})">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+<center>
+    <button class="add-button" onclick="document.getElementById('modal').style.display='block'">Add Student</button>
+</center>
+<div style="text-align: right;">
+    <form action="/logout" method="GET" style="display: inline;">
+        <button type="submit" style="background-color: #ff5555; color: white; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer;">
+            Logout
+        </button>
+    </form>
+</div>
+
+<div id="modal">
+    <form onsubmit="return addStudent(event)">
+        <label>Name:</label><br>
+        <input name="name" required><br>
+        <label>Subject:</label><br>
+        <input name="subject" required><br>
+        <label>Marks:</label><br>
+        <input name="marks" type="number" min="0" max="100" required><br>
+        <button type="submit">Add</button>
+        <button type="button" class="close-button" onclick="document.getElementById('modal').style.display='none'">Cancel</button>
+    </form>
+</div>
+
+<script>
+    function setError(msg) {
+        document.getElementById("error-message").textContent = msg;
+    }
+
+    function updateStudent(e, id) {
+        e.preventDefault();
+        const marks = e.target.elements["marks"].value;
+        setError(""); // clear
+
+        fetch('/update_student/' + id, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ marks: marks })
+        }).then(async res => {
+            if (!res.ok) {
+                const msg = await res.text();
+                setError(msg);
+            } else {
+                location.reload();
+            }
+        }).catch(err => {
+            setError("An error occurred: " + err.message);
+        });
+        return false;
+    }
+
+    function deleteStudent(id) {
+        setError(""); // clear
+
+        fetch('/delete_student/' + id, {
+            method: 'DELETE'
+        }).then(async res => {
+            if (!res.ok) {
+                const msg = await res.text();
+                setError(msg);
+            } else {
+                location.reload();
+            }
+        }).catch(err => {
+            setError("An error occurred: " + err.message);
+        });
+    }
+
+    function addStudent(e) {
+        e.preventDefault();
+        const form = e.target;
+        setError(""); // clear
+
+        fetch('/add_student', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                name: form.name.value,
+                subject: form.subject.value,
+                marks: form.marks.value
+            })
+        }).then(async res => {
+            if (!res.ok) {
+                const msg = await res.text();
+                setError(msg);
+            } else {
+                document.getElementById('modal').style.display = 'none';
+                location.reload();
+            }
+        }).catch(err => {
+            setError("An error occurred: " + err.message);
+        });
+    }
+</script>
+
+</body>
+</html>
